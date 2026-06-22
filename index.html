@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Madzivire Range High School, Chivhu, Zimbabwe — quality, inclusive and competency-driven secondary education.">
+    <title>Madzivire Range High School</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <header>
+        <div class="top-bar">
+            <h1>Madzivire Range High School</h1>
+            <p>P.O. Box 225, Chivhu, Mashonaland East Province, Zimbabwe</p>
+            <p>Tel: 0771514534 · Email: madzivirerange@gmail.com · Website: <a href="https://denver-my-canava-site.my.canva.site" target="_blank" rel="noopener">denver-my-canava-site.my.canva.site</a></p>
+        </div>
+        <nav aria-label="Main navigation">
+            <a href="index.html" aria-current="page">Home</a>
+            <a href="about.html">About Us</a>
+            <a href="academics.html">Academics</a>
+            <a href="admissions.html">Admissions</a>
+            <a href="sports.html">Sports &amp; Culture</a>
+            <a href="contact.html">Contact</a>
+<a href="portal-login.html">Portal</a>
+        </nav>
+    </header>
+
+    <section class="hero">
+        <h2>Arise and Shine</h2>
+        <p>Empowering learners through quality, inclusive and competency-driven education.</p>
+        <a href="#welcome" class="btn">Learn More</a>
+    </section>
+
+    <section class="welcome" id="welcome">
+        <h2>Welcome to Madzivire Range High School</h2>
+        <p>
+            Madzivire Range High School (founded 1981) is a day school in Chivhu
+            offering Forms 1 to 6. We nurture academically competent, socially
+            responsible and environmentally conscious learners. Our current
+            enrollment is approximately 700 students and we offer both O Level
+            and A Level programmes.
+        </p>
+    </section>
+
+    <section class="welcome">
+        <h2>Upcoming Event</h2>
+        <p>Featured: DASSAF on 23 June 2026 — join the school community for the event.</p>
+    </section>
+
+    <section class="card-section">
+        <div class="card">
+            <h3>Ministry Vision</h3>
+            <p>
+                A heritage-based and competency-driven education for a socially
+                and economically empowered society.
+            </p>
+        </div>
+
+        <div class="card">
+            <h3>Ministry Mission</h3>
+            <p>
+                To provide Zimbabwe citizenry with equitable, quality, inclusive,
+                relevant and competency-driven primary, secondary and non-formal education.
+            </p>
+        </div>
+
+        <div class="card">
+            <h3>Ministry Mandate</h3>
+            <p>
+                Provision, promotion and development of inclusive, holistic,
+                quality and relevant infant, junior, secondary and non-formal education.
+            </p>
+        </div>
+    </section>
+
+    <section class="vision-mission">
+        <div class="vision">
+            <h2>School Vision</h2>
+            <p>
+                To develop a prosperous high school that values social,
+                moral and academic progress while promoting environmentally
+                friendly practices for sustainable development by 2030.
+            </p>
+        </div>
+
+        <div class="mission">
+            <h2>School Mission</h2>
+            <p>
+                To equip formal and non-formal learners with high-quality,
+                inclusive and relevant secondary education, sports, arts
+                and culture while promoting national sustainable development.
+            </p>
+        </div>
+    </section>
+
+    <section class="highlights">
+        <h2>Our Core Values</h2>
+        <ul>
+            <li>Academic Excellence</li>
+            <li>Integrity and Discipline</li>
+            <li>Inclusivity and Equality</li>
+            <li>Environmental Stewardship</li>
+            <li>Innovation and Creativity</li>
+            <li>Patriotism and Citizenship</li>
+        </ul>
+    </section>
+
+        <section class="welcome" id="latest-news">
+        <h2>Latest News</h2>
+        <div id="news-preview"><p>Loading...</p></div>
+        <p><a href="news.html" class="btn">View All News</a></p>
+    </section>
+
+    <footer>
+        <h3>Madzivire Range High School</h3>
+        <p>P.O. Box 225, Chivhu, Mashonaland East Province, Zimbabwe</p>
+        <p>Tel: 0771514534 · Email: madzivirerange@gmail.com · Website: <a href="https://denver-my-canava-site.my.canva.site" target="_blank" rel="noopener">denver-my-canava-site.my.canva.site</a></p>
+        <p>School Motto: <strong>Arise and Shine</strong></p>
+        <p>&copy; 2026 Madzivire Range High School. All Rights Reserved.</p>
+        <p class="credit">Designed by Denver Mubayi</p>
+    </footer>
+
+    <script src="vendor/supabase-js.min.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="script.js" defer></script>
+    <script>
+        (async function () {
+            const container = document.getElementById("news-preview");
+            const { data: news, error } = await sb
+                .from("news")
+                .select("title, body, published_at")
+                .order("published_at", { ascending: false })
+                .limit(3);
+
+            if (error || !news || news.length === 0) {
+                container.innerHTML = "<p>No news posted yet — check back soon.</p>";
+                return;
+            }
+
+            container.innerHTML = news.map(function (item) {
+                const date = new Date(item.published_at).toLocaleDateString("en-GB", {
+                    day: "numeric", month: "long", year: "numeric"
+                });
+                const snippet = item.body.length > 140 ? item.body.slice(0, 140) + "..." : item.body;
+                return (
+                    '<div class="card full-width text-left mb-10">' +
+                    "<h3>" + escapeHtml(item.title) + "</h3>" +
+                    '<p class="meta">' + date + "</p>" +
+                    "<p>" + escapeHtml(snippet) + "</p>" +
+                    "</div>"
+                );
+            }).join("");
+        })();
+
+        function escapeHtml(str) {
+            var div = document.createElement("div");
+            div.textContent = str || "";
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Latest news and announcements from Madzivire Range High School, Chivhu, Zimbabwe.">
+    <title>School News - Madzivire Range High School</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <header>
+        <div class="top-bar">
+            <h1>Madzivire Range High School</h1>
+            <p>P.O. Box 225, Chivhu, Zimbabwe</p>
+        </div>
+        <nav aria-label="Main navigation">
+            <a href="index.html">Home</a>
+            <a href="about.html">About Us</a>
+            <a href="academics.html">Academics</a>
+            <a href="admissions.html">Admissions</a>
+            <a href="sports.html">Sports &amp; Culture</a>
+            <a href="news.html" aria-current="page">News</a>
+            <a href="contact.html">Contact</a>
+            <a href="portal-login.html">Portal</a>
+        </nav>
+    </header>
+
+    <section class="hero">
+        <h2>School News</h2>
+        <p>Announcements, events and updates from Madzivire Range High School.</p>
+    </section>
+
+    <section class="card-section narrow" id="news-list">
+        <p>Loading news...</p>
+    </section>
+
+    <footer>
+        <h3>Madzivire Range High School</h3>
+        <p>P.O. Box 225, Chivhu, Mashonaland East Province, Zimbabwe</p>
+        <p>Tel: 0771514534 · Email: madzivirerange@gmail.com · Website: <a href="https://denver-my-canava-site.my.canva.site" target="_blank" rel="noopener">denver-my-canava-site.my.canva.site</a></p>
+        <p>School Motto: <strong>Arise and Shine</strong></p>
+        <p>&copy; 2026 Madzivire Range High School. All Rights Reserved.</p>
+        <p class="credit">Designed by Denver Mubayi</p>
+    </footer>
+
+    <script src="vendor/supabase-js.min.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="script.js" defer></script>
+    <script>
+        (async function () {
+            const list = document.getElementById("news-list");
+
+            const { data: news, error } = await sb
+                .from("news")
+                .select("title, body, published_at")
+                .order("published_at", { ascending: false });
+
+            if (error) {
+                list.innerHTML = "<p>News isn't connected yet. Please check back soon.</p>";
+                return;
+            }
+
+            if (!news || news.length === 0) {
+                list.innerHTML = "<p>No news posted yet — check back soon.</p>";
+                return;
+            }
+
+            list.innerHTML = news.map(function (item) {
+                const date = new Date(item.published_at).toLocaleDateString("en-GB", {
+                    day: "numeric", month: "long", year: "numeric"
+                });
+                return (
+                    '<div class="card full-width text-left">' +
+                    "<h3>" + escapeHtml(item.title) + "</h3>" +
+                    '<p class="meta">' + date + "</p>" +
+                    "<p>" + escapeHtml(item.body).replace(/\n/g, "<br>") + "</p>" +
+                    "</div>"
+                );
+            }).join("");
+        })();
+
+        function escapeHtml(str) {
+            var div = document.createElement("div");
+            div.textContent = str || "";
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>

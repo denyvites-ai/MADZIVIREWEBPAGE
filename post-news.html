@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Post and manage school news — staff tool.">
+    <title>Post News - Madzivire Range High School</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <header>
+        <div class="top-bar">
+            <h1>Madzivire Range High School</h1>
+            <p>P.O. Box 225, Chivhu, Zimbabwe</p>
+        </div>
+        <nav aria-label="Main navigation">
+            <a href="index.html">Home</a>
+            <a href="about.html">About Us</a>
+            <a href="academics.html">Academics</a>
+            <a href="admissions.html">Admissions</a>
+            <a href="sports.html">Sports &amp; Culture</a>
+            <a href="news.html">News</a>
+            <a href="contact.html">Contact</a>
+            <a href="portal-login.html" aria-current="page">Portal</a>
+        </nav>
+    </header>
+
+    <section class="hero">
+        <h2>Post News</h2>
+        <p>Staff only — share announcements with the whole school community.</p>
+    </section>
+
+    <section class="welcome">
+        <button id="logout-btn" class="btn">Log Out</button>
+        <a href="teacher-dashboard.html" class="btn">Back to Dashboard</a>
+    </section>
+
+    <section class="card-section">
+        <div class="card wide">
+            <h3>New Post</h3>
+
+            <form id="news-form">
+                <label for="news-title">Title</label>
+                <br>
+                <input type="text" id="news-title" placeholder="e.g. Term 3 Reopening Date" required>
+
+                <br><br>
+
+                <label for="news-body">Message</label>
+                <br>
+                <textarea id="news-body" placeholder="Write the announcement..." required></textarea>
+
+                <br><br>
+
+                <button type="submit">Publish</button>
+                <p id="news-status" role="status"></p>
+            </form>
+        </div>
+    </section>
+
+    <section class="card-section narrow">
+        <h3 class="text-center spaced">Existing Posts</h3>
+        <div id="existing-news"><p>Loading...</p></div>
+    </section>
+
+    <footer>
+        <h3>Madzivire Range High School</h3>
+        <p>P.O. Box 225, Chivhu, Mashonaland East Province, Zimbabwe</p>
+        <p>Tel: 0771514534 · Email: madzivirerange@gmail.com · Website: <a href="https://denver-my-canava-site.my.canva.site" target="_blank" rel="noopener">denver-my-canava-site.my.canva.site</a></p>
+        <p>School Motto: <strong>Arise and Shine</strong></p>
+        <p>&copy; 2026 Madzivire Range High School. All Rights Reserved.</p>
+        <p class="credit">Designed by Denver Mubayi</p>
+    </footer>
+
+    <script src="vendor/supabase-js.min.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="portal.js"></script>
+    <script>
+        var currentUserId = null;
+
+        (async function () {
+            const auth = await requireAnyRole(["teacher", "admin"]);
+            if (!auth) return;
+            currentUserId = auth.session.user.id;
+            loadExistingNews();
+        })();
+
+        document.getElementById("news-form").addEventListener("submit", async function (event) {
+            event.preventDefault();
+
+            const status = document.getElementById("news-status");
+            const title = document.getElementById("news-title").value.trim();
+            const body = document.getElementById("news-body").value.trim();
+
+            if (!title || !body) {
+                status.textContent = "Please fill in both the title and message.";
+                status.className = "form-status error";
+                return;
+            }
+
+            const { error } = await sb.from("news").insert({
+                title: title,
+                body: body,
+                author_id: currentUserId
+            });
+
+            if (error) {
+                status.textContent = "Could not publish: " + error.message;
+                status.className = "form-status error";
+                return;
+            }
+
+            status.textContent = "Published!";
+            status.className = "form-status success";
+            document.getElementById("news-form").reset();
+            loadExistingNews();
+        });
+
+        async function loadExistingNews() {
+            const container = document.getElementById("existing-news");
+
+            const { data: posts, error } = await sb
+                .from("news")
+                .select("id, title, body, published_at")
+                .order("published_at", { ascending: false });
+
+            if (error || !posts || posts.length === 0) {
+                container.innerHTML = "<p>No posts yet.</p>";
+                return;
+            }
+
+            container.innerHTML = posts.map(function (p) {
+                const date = new Date(p.published_at).toLocaleDateString("en-GB", {
+                    day: "numeric", month: "long", year: "numeric"
+                });
+                return (
+                        '<div class="card full-width text-left mb-15">' +
+                        "<h3>" + escapeHtml(p.title) + "</h3>" +
+                        '<p class="meta">' + date + "</p>" +
+                        "<p>" + escapeHtml(p.body) + "</p>" +
+                        '<button class="delete-btn danger" data-id="' + p.id + '">Delete</button>' +
+                        "</div>"
+                    );
+            }).join("");
+
+            document.querySelectorAll(".delete-btn").forEach(function (btn) {
+                btn.addEventListener("click", async function () {
+                    if (!confirm("Delete this post?")) return;
+                    await sb.from("news").delete().eq("id", btn.dataset.id);
+                    loadExistingNews();
+                });
+            });
+        }
+
+        function escapeHtml(str) {
+            var div = document.createElement("div");
+            div.textContent = str || "";
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>

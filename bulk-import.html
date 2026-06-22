@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Bulk import students — Madzivire Range High School admin tool.">
+    <title>Bulk Import Students - Madzivire Range High School</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <header>
+        <div class="top-bar">
+            <h1>Madzivire Range High School</h1>
+            <p>P.O. Box 225, Chivhu, Zimbabwe</p>
+        </div>
+        <nav aria-label="Main navigation">
+            <a href="index.html">Home</a>
+            <a href="about.html">About Us</a>
+            <a href="academics.html">Academics</a>
+            <a href="admissions.html">Admissions</a>
+            <a href="sports.html">Sports &amp; Culture</a>
+<a href="news.html">News</a>
+            <a href="contact.html">Contact</a>
+            <a href="portal-login.html" aria-current="page">Portal</a>
+        </nav>
+    </header>
+
+    <section class="hero">
+        <h2>Bulk Import Students</h2>
+        <p>Admin only — create many student accounts at once from a CSV file.</p>
+    </section>
+
+    <section class="welcome">
+        <button id="logout-btn" class="btn">Log Out</button>
+        <a href="teacher-dashboard.html" class="btn">Back to Dashboard</a>
+    </section>
+
+    <section class="card-section">
+        <div class="card wide">
+            <h3>1. Prepare your CSV</h3>
+            <p>
+                Columns required: <strong>full_name, email, admission_number, class_name</strong>.
+                The class name must already exist in the <code>classes</code> table
+                (check spelling exactly, e.g. "Form 1A").
+            </p>
+            <p>
+                <a href="students-template.csv" download>Download a template CSV</a>
+            </p>
+
+            <h3 class="spaced">2. Upload</h3>
+            <input type="file" id="csv-file" accept=".csv">
+
+            <div id="preview-area" class="hidden">
+                <h3>Preview <span id="preview-count"></span></h3>
+                <div class="scrollable-sm">
+                    <table class="portal-table" id="preview-table"></table>
+                </div>
+                <button id="import-btn" class="btn">Import All</button>
+                    Import All
+                </button>
+                <p id="import-status" role="status"></p>
+            </div>
+
+            <div id="results-area" class="hidden">
+                <h3>Results</h3>
+                <p>
+                    Save these temporary passwords now — they are shown only once.
+                    Give each one to the student or their parent/guardian, and ask
+                    them to change it after first login.
+                </p>
+                <div class="scrollable">
+                    <table class="portal-table" id="results-table"></table>
+                </div>
+                <button id="download-results-btn" class="btn">Download Results CSV</button>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <h3>Madzivire Range High School</h3>
+        <p>P.O. Box 225, Chivhu, Mashonaland East Province, Zimbabwe</p>
+        <p>Tel: 0771514534 · Email: madzivirerange@gmail.com · Website: <a href="https://denver-my-canava-site.my.canva.site" target="_blank" rel="noopener">denver-my-canava-site.my.canva.site</a></p>
+        <p>School Motto: <strong>Arise and Shine</strong></p>
+        <p>&copy; 2026 Madzivire Range High School. All Rights Reserved.</p>
+        <p class="credit">Designed by Denver Mubayi</p>
+    </footer>
+
+    <script src="vendor/supabase-js.min.js"></script>
+    <script src="vendor/papaparse.min.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="portal.js"></script>
+    <script>
+        var parsedStudents = [];
+        var lastResults = [];
+
+        (async function () {
+            const auth = await requireRole("admin");
+            if (!auth) return;
+        })();
+
+        document.getElementById("csv-file").addEventListener("change", function (event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            Papa.parse(file, {
+                header: true,
+                skipEmptyLines: true,
+                complete: function (results) {
+                    parsedStudents = results.data.filter(function (row) {
+                        return row.full_name && row.email;
+                    });
+                    renderPreview(parsedStudents);
+                },
+            });
+        });
+
+        function renderPreview(rows) {
+            const area = document.getElementById("preview-area");
+            const table = document.getElementById("preview-table");
+            document.getElementById("preview-count").textContent = "(" + rows.length + " students)";
+
+            if (rows.length === 0) {
+                table.innerHTML = "<tr><td>No valid rows found. Check full_name and email columns are filled in.</td></tr>";
+            } else {
+                table.innerHTML =
+                    "<thead><tr><th>Full Name</th><th>Email</th><th>Admission #</th><th>Class</th></tr></thead><tbody>" +
+                    rows.map(function (r) {
+                        return "<tr><td>" + escapeHtml(r.full_name) + "</td><td>" + escapeHtml(r.email) +
+                            "</td><td>" + escapeHtml(r.admission_number || "") + "</td><td>" +
+                            escapeHtml(r.class_name || "") + "</td></tr>";
+                    }).join("") +
+                    "</tbody>";
+            }
+
+            area.style.display = "block";
+        }
+
+        document.getElementById("import-btn").addEventListener("click", async function () {
+            const status = document.getElementById("import-status");
+            const button = document.getElementById("import-btn");
+
+            if (parsedStudents.length === 0) {
+                status.textContent = "Nothing to import.";
+                status.className = "form-status error";
+                return;
+            }
+
+            button.disabled = true;
+            status.textContent = "Creating " + parsedStudents.length + " account(s)... this may take a moment.";
+            status.className = "form-status";
+
+            const { data, error } = await sb.functions.invoke("bulk-import-students", {
+                body: { students: parsedStudents },
+            });
+
+            button.disabled = false;
+
+            if (error) {
+                status.textContent = "Import failed: " + error.message;
+                status.className = "form-status error";
+                return;
+            }
+
+            if (data.error) {
+                status.textContent = "Import failed: " + data.error;
+                status.className = "form-status error";
+                return;
+            }
+
+            lastResults = data.results || [];
+            const created = lastResults.filter(function (r) { return r.status === "created"; }).length;
+            const failed = lastResults.length - created;
+
+            status.textContent = created + " account(s) created" + (failed > 0 ? ", " + failed + " failed (see table below)." : ".");
+            status.className = failed > 0 ? "form-status error" : "form-status success";
+
+            renderResults(lastResults);
+        });
+
+        function renderResults(results) {
+            const area = document.getElementById("results-area");
+            const table = document.getElementById("results-table");
+
+            table.innerHTML =
+                "<thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Temp Password / Error</th></tr></thead><tbody>" +
+                results.map(function (r) {
+                    var detail = r.status === "created" ? r.temp_password : r.message;
+                    var pillClass = r.status === "created" ? "status-present" : "status-absent";
+                    return "<tr><td>" + escapeHtml(r.full_name) + "</td><td>" + escapeHtml(r.email) +
+                        '</td><td><span class="status-pill ' + pillClass + '">' + r.status + "</span></td><td>" +
+                        escapeHtml(detail || "") + "</td></tr>";
+                }).join("") +
+                "</tbody>";
+
+            area.style.display = "block";
+        }
+
+        document.getElementById("download-results-btn").addEventListener("click", function () {
+            if (lastResults.length === 0) return;
+
+            var rows = ["full_name,email,status,temp_password_or_error"];
+            lastResults.forEach(function (r) {
+                var detail = r.status === "created" ? r.temp_password : r.message;
+                rows.push([r.full_name, r.email, r.status, detail].map(csvEscape).join(","));
+            });
+
+            var blob = new Blob([rows.join("\n")], { type: "text/csv" });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement("a");
+            a.href = url;
+            a.download = "import-results.csv";
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        function csvEscape(value) {
+            value = String(value == null ? "" : value);
+            if (value.includes(",") || value.includes('"') || value.includes("\n")) {
+                return '"' + value.replace(/"/g, '""') + '"';
+            }
+            return value;
+        }
+
+        function escapeHtml(str) {
+            var div = document.createElement("div");
+            div.textContent = str || "";
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>

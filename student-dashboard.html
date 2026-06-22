@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Student dashboard — view your grades and attendance.">
+    <title>Student Dashboard - Madzivire Range High School</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <header>
+        <div class="top-bar">
+            <h1>Madzivire Range High School</h1>
+            <p>P.O. Box 225, Chivhu, Zimbabwe</p>
+        </div>
+        <nav aria-label="Main navigation">
+            <a href="index.html">Home</a>
+            <a href="about.html">About Us</a>
+            <a href="academics.html">Academics</a>
+            <a href="admissions.html">Admissions</a>
+            <a href="sports.html">Sports &amp; Culture</a>
+<a href="news.html">News</a>
+            <a href="contact.html">Contact</a>
+            <a href="portal-login.html" aria-current="page">Portal</a>
+        </nav>
+    </header>
+
+    <section class="hero">
+        <h2>Student Dashboard</h2>
+        <p id="welcome-line">Welcome back.</p>
+    </section>
+
+    <section class="welcome">
+        <button id="logout-btn" class="btn">Log Out</button>
+    </section>
+
+    <section class="card-section">
+        <div class="card col-2">
+            <h3>My Grades</h3>
+            <table class="portal-table">
+                <thead>
+                    <tr>
+                        <th>Subject</th>
+                        <th>Term</th>
+                        <th>Score</th>
+                        <th>Comment</th>
+                    </tr>
+                </thead>
+                <tbody id="grades-body">
+                    <tr><td colspan="4">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card col">
+            <h3>Recent Attendance</h3>
+            <table class="portal-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="attendance-body">
+                    <tr><td colspan="2">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <footer>
+        <h3>Madzivire Range High School</h3>
+        <p>P.O. Box 225, Chivhu, Mashonaland East Province, Zimbabwe</p>
+        <p>Tel: 0771514534 · Email: madzivirerange@gmail.com · Website: <a href="https://denver-my-canava-site.my.canva.site" target="_blank" rel="noopener">denver-my-canava-site.my.canva.site</a></p>
+        <p>School Motto: <strong>Arise and Shine</strong></p>
+        <p>&copy; 2026 Madzivire Range High School. All Rights Reserved.</p>
+        <p class="credit">Designed by Denver Mubayi</p>
+    </footer>
+
+    <script src="vendor/supabase-js.min.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="portal.js"></script>
+    <script>
+        (async function () {
+            const auth = await requireRole("student");
+            if (!auth) return;
+
+            const { session, profile } = auth;
+            document.getElementById("welcome-line").textContent =
+                "Welcome back, " + profile.full_name + ".";
+
+            const { data: grades, error: gradesError } = await sb
+                .from("grades")
+                .select("subject, term, score, comment")
+                .eq("student_id", session.user.id)
+                .order("term", { ascending: false });
+
+            const gradesBody = document.getElementById("grades-body");
+            if (gradesError || !grades || grades.length === 0) {
+                gradesBody.innerHTML = '<tr><td colspan="4">No grades recorded yet.</td></tr>';
+            } else {
+                gradesBody.innerHTML = grades.map(function (g) {
+                    return "<tr><td>" + escapeHtml(g.subject) + "</td><td>" + escapeHtml(g.term) +
+                        "</td><td>" + (g.score ?? "-") + "</td><td>" + escapeHtml(g.comment || "") + "</td></tr>";
+                }).join("");
+            }
+
+            const { data: attendance, error: attendanceError } = await sb
+                .from("attendance")
+                .select("date, status")
+                .eq("student_id", session.user.id)
+                .order("date", { ascending: false })
+                .limit(30);
+
+            const attendanceBody = document.getElementById("attendance-body");
+            if (attendanceError || !attendance || attendance.length === 0) {
+                attendanceBody.innerHTML = '<tr><td colspan="2">No attendance recorded yet.</td></tr>';
+            } else {
+                attendanceBody.innerHTML = attendance.map(function (a) {
+                    return "<tr><td>" + a.date + '</td><td><span class="status-pill status-' +
+                        a.status + '">' + a.status + "</span></td></tr>";
+                }).join("");
+            }
+        })();
+
+        function escapeHtml(str) {
+            var div = document.createElement("div");
+            div.textContent = str;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>

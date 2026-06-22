@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Teacher dashboard — record grades and attendance for your classes.">
+    <title>Teacher Dashboard - Madzivire Range High School</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <header>
+        <div class="top-bar">
+            <h1>Madzivire Range High School</h1>
+            <p>P.O. Box 225, Chivhu, Zimbabwe</p>
+        </div>
+        <nav aria-label="Main navigation">
+            <a href="index.html">Home</a>
+            <a href="about.html">About Us</a>
+            <a href="academics.html">Academics</a>
+            <a href="admissions.html">Admissions</a>
+            <a href="sports.html">Sports &amp; Culture</a>
+<a href="news.html">News</a>
+            <a href="contact.html">Contact</a>
+            <a href="portal-login.html" aria-current="page">Portal</a>
+        </nav>
+    </header>
+
+    <section class="hero">
+        <h2>Teacher Dashboard</h2>
+        <p id="welcome-line">Welcome back.</p>
+    </section>
+
+    <section class="welcome">
+        <button id="logout-btn" class="btn">Log Out</button>
+        <a href="post-news.html" class="btn">Post News</a>
+        <a id="bulk-import-link" href="bulk-import.html" class="btn hidden">Bulk Import Students</a>
+    </section>
+
+    <section class="card-section">
+        <div class="card medium">
+            <h3>Select Class &amp; Subject</h3>
+            <label for="class-select">Class / Subject</label>
+            <br>
+            <select id="class-select">
+                <option value="">Loading your classes...</option>
+            </select>
+        </div>
+    </section>
+    <section class="card-section hidden" id="work-area">
+        <div class="card col">
+            <h3>Record Grades</h3>
+
+            <label for="term-input">Term</label>
+            <br>
+            <input type="text" id="term-input" placeholder="e.g. Term 1 2026">
+
+            <table class="portal-table">
+                <thead>
+                    <tr><th>Student</th><th>Score</th><th>Comment</th></tr>
+                </thead>
+                <tbody id="grades-entry-body"></tbody>
+            </table>
+
+            <button id="save-grades-btn" class="btn">Save Grades</button>
+            <p id="grades-status" role="status"></p>
+        </div>
+
+        <div class="card col">
+            <h3>Mark Attendance</h3>
+
+            <label for="date-input">Date</label>
+            <br>
+            <input type="date" id="date-input">
+
+            <table class="portal-table">
+                <thead>
+                    <tr><th>Student</th><th>Present</th><th>Late</th><th>Absent</th></tr>
+                </thead>
+                <tbody id="attendance-entry-body"></tbody>
+            </table>
+
+            <button id="save-attendance-btn" class="btn">Save Attendance</button>
+            <p id="attendance-status" role="status"></p>
+        </div>
+    </section>
+
+    <footer>
+        <h3>Madzivire Range High School</h3>
+        <p>P.O. Box 225, Chivhu, Mashonaland East Province, Zimbabwe</p>
+        <p>Tel: 0771514534 · Email: madzivirerange@gmail.com · Website: <a href="https://denver-my-canava-site.my.canva.site" target="_blank" rel="noopener">denver-my-canava-site.my.canva.site</a></p>
+        <p>School Motto: <strong>Arise and Shine</strong></p>
+        <p>&copy; 2026 Madzivire Range High School. All Rights Reserved.</p>
+        <p class="credit">Designed by Denver Mubayi</p>
+    </footer>
+
+    <script src="vendor/supabase-js.min.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="portal.js"></script>
+    <script>
+        var currentTeacherId = null;
+        var currentStudents = [];
+
+        function escapeHtml(str) {
+            var div = document.createElement("div");
+            div.textContent = str || "";
+            return div.innerHTML;
+        }
+
+        (async function () {
+            const auth = await requireAnyRole(["teacher", "admin"]);
+            if (!auth) return;
+
+            const { session, profile } = auth;
+            currentTeacherId = session.user.id;
+            document.getElementById("welcome-line").textContent =
+                "Welcome back, " + profile.full_name + ".";
+            document.getElementById("date-input").valueAsDate = new Date();
+
+            if (profile.role === "admin") {
+                document.getElementById("bulk-import-link").style.display = "inline-block";
+            }
+
+            const { data: assignments, error } = await sb
+                .from("teacher_classes")
+                .select("id, subject, class_id, classes(name)")
+                .eq("teacher_id", currentTeacherId);
+
+            const select = document.getElementById("class-select");
+            if (error || !assignments || assignments.length === 0) {
+                select.innerHTML = '<option value="">No classes assigned yet — ask the office to assign you a class.</option>';
+                return;
+            }
+
+            select.innerHTML = '<option value="">Select a class/subject...</option>' +
+                assignments.map(function (a) {
+                    return '<option value="' + a.class_id + '" data-subject="' + escapeHtml(a.subject) + '">' +
+                        escapeHtml(a.classes.name) + " — " + escapeHtml(a.subject) + "</option>";
+                }).join("");
+
+            select.addEventListener("change", onClassSelected);
+        })();
+
+        async function onClassSelected(event) {
+            const classId = event.target.value;
+            const workArea = document.getElementById("work-area");
+
+            if (!classId) {
+                workArea.style.display = "none";
+                return;
+            }
+
+            const { data: students, error } = await sb
+                .from("profiles")
+                .select("id, full_name, admission_number")
+                .eq("role", "student")
+                .eq("class_id", classId)
+                .order("full_name");
+
+            if (error || !students) {
+                alert("Could not load students for this class.");
+                return;
+            }
+
+            currentStudents = students;
+            workArea.style.display = "flex";
+            renderGradesEntry(students);
+            renderAttendanceEntry(students);
+        }
+
+        function renderGradesEntry(students) {
+            const body = document.getElementById("grades-entry-body");
+            if (students.length === 0) {
+                body.innerHTML = '<tr><td colspan="3">No students in this class yet.</td></tr>';
+                return;
+            }
+            body.innerHTML = students.map(function (s) {
+                return '<tr data-student-id="' + s.id + '">' +
+                    "<td>" + escapeHtml(s.full_name) + "</td>" +
+                    '<td><input type="number" class="grade-score narrow-input" min="0" max="100"></td>' +
+                    '<td><input type="text" class="grade-comment" placeholder="optional"></td>' +
+                    "</tr>";
+            }).join("");
+        }
+
+        function renderAttendanceEntry(students) {
+            const body = document.getElementById("attendance-entry-body");
+            if (students.length === 0) {
+                body.innerHTML = '<tr><td colspan="4">No students in this class yet.</td></tr>';
+                return;
+            }
+            body.innerHTML = students.map(function (s) {
+                var name = "att-" + s.id;
+                return '<tr data-student-id="' + s.id + '">' +
+                    "<td>" + escapeHtml(s.full_name) + "</td>" +
+                    '<td class="text-center"><input type="radio" name="' + name + '" value="present" checked></td>' +
+                    '<td class="text-center"><input type="radio" name="' + name + '" value="late"></td>' +
+                    '<td class="text-center"><input type="radio" name="' + name + '" value="absent"></td>' +
+                    "</tr>";
+            }).join("");
+        }
+
+        document.getElementById("save-grades-btn").addEventListener("click", async function () {
+            const status = document.getElementById("grades-status");
+            const term = document.getElementById("term-input").value.trim();
+            const subject = document.querySelector("#class-select option:checked").dataset.subject;
+
+            if (!term) {
+                status.textContent = "Please enter a term before saving.";
+                status.className = "form-status error";
+                return;
+            }
+
+            const rows = document.querySelectorAll("#grades-entry-body tr[data-student-id]");
+            const records = [];
+            rows.forEach(function (row) {
+                const score = row.querySelector(".grade-score").value;
+                const comment = row.querySelector(".grade-comment").value.trim();
+                if (score !== "") {
+                    records.push({
+                        student_id: row.dataset.studentId,
+                        subject: subject,
+                        term: term,
+                        score: Number(score),
+                        comment: comment || null,
+                        recorded_by: currentTeacherId
+                    });
+                }
+            });
+
+            if (records.length === 0) {
+                status.textContent = "Enter at least one score before saving.";
+                status.className = "form-status error";
+                return;
+            }
+
+            const { error } = await sb.from("grades").insert(records);
+
+            if (error) {
+                status.textContent = "Could not save grades: " + error.message;
+                status.className = "form-status error";
+            } else {
+                status.textContent = "Grades saved for " + records.length + " student(s).";
+                status.className = "form-status success";
+            }
+        });
+
+        document.getElementById("save-attendance-btn").addEventListener("click", async function () {
+            const status = document.getElementById("attendance-status");
+            const date = document.getElementById("date-input").value;
+            const classId = document.getElementById("class-select").value;
+
+            if (!date) {
+                status.textContent = "Please choose a date before saving.";
+                status.className = "form-status error";
+                return;
+            }
+
+            const rows = document.querySelectorAll("#attendance-entry-body tr[data-student-id]");
+            const records = [];
+            rows.forEach(function (row) {
+                const studentId = row.dataset.studentId;
+                const checked = row.querySelector('input[name="att-' + studentId + '"]:checked');
+                records.push({
+                    student_id: studentId,
+                    class_id: classId,
+                    date: date,
+                    status: checked ? checked.value : "present",
+                    recorded_by: currentTeacherId
+                });
+            });
+
+            const { error } = await sb
+                .from("attendance")
+                .upsert(records, { onConflict: "student_id,date" });
+
+            if (error) {
+                status.textContent = "Could not save attendance: " + error.message;
+                status.className = "form-status error";
+            } else {
+                status.textContent = "Attendance saved for " + records.length + " student(s).";
+                status.className = "form-status success";
+            }
+        });
+    </script>
+</body>
+</html>
