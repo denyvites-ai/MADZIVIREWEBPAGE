@@ -17,8 +17,7 @@
 // Deploy with: supabase functions deploy bulk-import-students
 // (see PORTAL-SETUP.md for full steps)
 
-// Local vendor module -- download the Supabase JS ESM build and place it at /vendor/supabase-js.mjs
-import { createClient } from "../../../vendor/supabase-js.mjs";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

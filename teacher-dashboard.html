@@ -5,9 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Teacher dashboard — record grades and attendance for your classes.">
     <title>Teacher Dashboard - Madzivire Range High School</title>
-    <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+    <link rel="stylesheet" href="styles.css">
+    <script src="scripts/bg-rotator.js" defer></script>
+
+</head>
+<body class="bg-3 bg-overlay">
 
     <header>
         <div class="top-bar">
@@ -94,7 +97,7 @@
         <p class="credit">Designed by Denver Mubayi</p>
     </footer>
 
-    <script src="vendor/supabase-js.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-config.js"></script>
     <script src="portal.js"></script>
     <script>

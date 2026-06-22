@@ -15,6 +15,52 @@ body{
     line-height:1.75;
 }
 
+:root{
+    /* Default hero image and a set of reusable background variables
+       mapped to the images/ folder. Use utility classes on <body>
+       such as .bg-1, .bg-2 to switch page backgrounds. */
+    --hero-bg: url('images/20260622_105708.jpg');
+    --bg-1: url('images/20260622_105708.jpg');
+    --bg-2: url('images/20260622_105846.jpg');
+    --bg-3: url('images/20260622_105851.jpg');
+    --bg-4: url('images/20260622_110432.jpg');
+    --bg-5: url('images/20260622_110439.jpg');
+}
+
+/* Page background utilities */
+body{
+    background-color: #eef6fb; /* fallback */
+    background-image: none;
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+}
+
+.bg-1{ background-image: var(--bg-1); }
+.bg-2{ background-image: var(--bg-2); }
+.bg-3{ background-image: var(--bg-3); }
+.bg-4{ background-image: var(--bg-4); }
+.bg-5{ background-image: var(--bg-5); }
+
+/* Optional dim overlay for better text contrast on image backgrounds */
+.bg-overlay::before{
+    content: '';
+    position: fixed;
+    inset: 0;
+    /* uses CSS vars set by overlay strength classes */
+    background: linear-gradient(180deg, var(--overlay-start, rgba(7,36,74,0.45)), var(--overlay-end, rgba(7,36,74,0.35)));
+    pointer-events: none;
+    z-index: 0;
+}
+
+/* Overlay strength utility classes for better text contrast */
+.overlay-light { --overlay-start: rgba(7,36,74,0.18); --overlay-end: rgba(7,36,74,0.12); }
+.overlay-medium { --overlay-start: rgba(7,36,74,0.36); --overlay-end: rgba(7,36,74,0.28); }
+.overlay-strong { --overlay-start: rgba(7,36,74,0.56); --overlay-end: rgba(7,36,74,0.44); }
+
+/* Ensure main content stacks above the optional overlay */
+header, main, section, footer{ position: relative; z-index: 1; }
+
 img,
 picture,
 video,
@@ -90,7 +136,7 @@ nav a:focus-visible,
 .hero{
     background:
         linear-gradient(180deg, rgba(7,36,74,0.84), rgba(13,60,109,0.84)),
-        url('school.jpg');
+        var(--hero-bg);
     background-size:cover;
     background-position:center;
     color:white;
@@ -250,6 +296,51 @@ section h2::after{
     font-weight:500;
     color:#334155;
     box-shadow:0 6px 18px rgba(44, 101, 168, 0.08);
+}
+
+.photo-gallery{
+    background:#fff;
+    padding:72px 20px;
+    text-align:center;
+}
+
+.gallery-grid{
+    display:grid;
+    grid-template-columns:repeat(4, minmax(180px, 1fr));
+    gap:20px;
+    margin-top:32px;
+}
+
+.gallery-item{
+    overflow:hidden;
+    border-radius:18px;
+    box-shadow:0 14px 30px rgba(15, 44, 80, 0.08);
+    background:white;
+}
+
+.gallery-item img{
+    width:100%;
+    height:220px;
+    object-fit:cover;
+    display:block;
+}
+
+/* Enhance gallery images slightly for better vibrancy */
+.gallery-item img{
+    filter: contrast(1.06) saturate(1.08);
+    transition: filter 220ms ease, transform 220ms ease;
+}
+.gallery-item img:hover{
+    filter: contrast(1.12) saturate(1.12);
+    transform: scale(1.02);
+}
+
+.gallery-item p{
+    padding:18px 16px;
+    color:#334155;
+    font-weight:600;
+    background:#f8fbff;
+    margin:0;
 }
 
 /* Footer */

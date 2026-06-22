@@ -45,6 +45,24 @@ Required files in `vendor/`:
 
 If these files are placeholders, download the real files and replace them.
 
+## Add background pictures
+
+The hero section uses a background image from `images/hero.jpg`.
+
+To add your own picture:
+
+1. Create a folder named `images` in the project root.
+2. Place your photo in that folder and name it `hero.jpg`.
+3. Refresh the page to see the new hero background.
+
+If you want a different file name, update the `--hero-bg` value in `styles.css`:
+
+```css
+:root{
+    --hero-bg: url('images/your-image.jpg');
+}
+```
+
 ### Download commands
 
 ```powershell

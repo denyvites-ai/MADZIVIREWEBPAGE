@@ -6,8 +6,9 @@
     <meta name="description" content="Madzivire Range High School, Chivhu, Zimbabwe — quality, inclusive and competency-driven secondary education.">
     <title>Madzivire Range High School</title>
     <link rel="stylesheet" href="styles.css">
+    <script src="scripts/bg-rotator.js" defer></script>
 </head>
-<body>
+<body class="bg-1 bg-overlay">
 
     <header>
         <div class="top-bar">
@@ -106,7 +107,29 @@
         </ul>
     </section>
 
-        <section class="welcome" id="latest-news">
+    <section class="photo-gallery">
+        <h2>School Photo Gallery</h2>
+        <div class="gallery-grid">
+            <div class="gallery-item">
+                <img src="images/gallery1.jpg" alt="Students on campus">
+                <p>Campus life and learning.</p>
+            </div>
+            <div class="gallery-item">
+                <img src="images/gallery2.jpg" alt="School sports event">
+                <p>Sports and culture activities.</p>
+            </div>
+            <div class="gallery-item">
+                <img src="images/gallery3.jpg" alt="Classroom learning">
+                <p>Classroom learning and teamwork.</p>
+            </div>
+            <div class="gallery-item">
+                <img src="images/gallery4.jpg" alt="School assembly">
+                <p>School assembly and community.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="welcome" id="latest-news">
         <h2>Latest News</h2>
         <div id="news-preview"><p>Loading...</p></div>
         <p><a href="news.html" class="btn">View All News</a></p>
@@ -121,7 +144,7 @@
         <p class="credit">Designed by Denver Mubayi</p>
     </footer>
 
-    <script src="vendor/supabase-js.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-config.js"></script>
     <script src="script.js" defer></script>
     <script>
